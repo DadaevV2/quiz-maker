@@ -2,9 +2,6 @@ import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { QuizPlayer } from "@/components/QuizPlayer";
 
-export const dynamic = "force-dynamic";
-export const dynamicParams = false;
-
 interface OptionData {
   id: string;
   text: string;
