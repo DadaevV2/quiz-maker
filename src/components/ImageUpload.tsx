@@ -20,7 +20,7 @@ export function ImageUpload({ imageUrl, onImageUpload }: ImageUploadProps) {
     try {
       const fileExt = file.name.split(".").pop();
       const fileName = `${crypto.randomUUID()}.${fileExt}`;
-      const filePath = `quiz-images/${fileName}`;
+      const filePath = fileName;
 
       const { error: uploadError } = await supabase.storage
         .from("quiz-images")
