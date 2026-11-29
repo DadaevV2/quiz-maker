@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// Определяем типы для ответов GigaChat
 interface GeneratedOption {
   text: string;
   is_correct: boolean;
@@ -15,18 +14,52 @@ interface GigaChatResponse {
   questions: GeneratedQuestion[];
 }
 
+// Кэш для access_token (живёт ~30 минут)
+let cachedToken: string | null = null;
+let tokenExpiry: number = 0;
+
+async function getAccessToken(): Promise<string> {
+  // Если токен ещё валиден — возвращаем из кэша
+  if (cachedToken && Date.now() < tokenExpiry) {
+    return cachedToken;
+  }
+
+  const authKey = process.env.GIGACHAT_API_KEY;
+  if (!authKey) {
+    throw new Error("GigaChat API key not configured");
+  }
+
+  // Шаг 1: Получаем access_token через OAuth
+  const response = await fetch("https://api.sber.ru/gigachat/api/v2/oauth", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Basic ${Buffer.from(authKey).toString("base64")}`,
+      RqUID: crypto.randomUUID(),
+    },
+    body: JSON.stringify({
+      scope: "GIGACHAT_API_PERS",
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`OAuth error: ${response.statusText}`);
+  }
+
+  const data = await response.json();
+  cachedToken = data.access_token;
+  // Токен живёт 30 минут, обновляем за 5 минут до истечения
+  tokenExpiry = Date.now() + (data.expires_at - 300) * 1000;
+
+  return cachedToken!;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const { topic } = await request.json();
 
-    const gigachatToken = process.env.GIGACHAT_API_KEY;
-
-    if (!gigachatToken) {
-      return NextResponse.json(
-        { error: "GigaChat API key not configured" },
-        { status: 500 },
-      );
-    }
+    // Получаем access_token
+    const accessToken = await getAccessToken();
 
     const prompt = `Ты — опытный педагог. Создай 5 вопросов для викторины на тему "${topic}".
 
@@ -53,13 +86,14 @@ export async function POST(request: NextRequest) {
 
 ВАЖНО: Верни ТОЛЬКО JSON, без дополнительного текста.`;
 
+    // Шаг 2: Генерируем вопросы с access_token
     const response = await fetch(
-      "https://gigachat.devices.sberbank.ru/api/v1/chat/completions",
+      "https://api.sber.ru/gigachat/api/v1/chat/completions",
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${gigachatToken}`,
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
           model: "GigaChat",
@@ -103,7 +137,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Преобразуем в структуру с UUID для фронтенда
     const questions = parsed.questions.map((q) => ({
       id: crypto.randomUUID(),
       text: q.text,
