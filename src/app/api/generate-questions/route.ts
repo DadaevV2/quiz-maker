@@ -89,29 +89,32 @@ export async function POST(request: NextRequest) {
 ВАЖНО: Верни ТОЛЬКО JSON, без дополнительного текста.`;
 
     // Шаг 2: Генерация вопросов (правильный эндпоинт без порта)
-    let response = await fetch("https://api.giga.chat/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${accessToken}`,
+    let response = await fetch(
+      "https://ngw.devices.sberbank.ru:9443/api/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          model: "GigaChat Lite",
+          messages: [
+            {
+              role: "system",
+              content:
+                "Ты помогаешь учителям создавать викторины для школьников.",
+            },
+            {
+              role: "user",
+              content: prompt,
+            },
+          ],
+          temperature: 0.7,
+          max_tokens: 2000,
+        }),
       },
-      body: JSON.stringify({
-        model: "GigaChat Lite",
-        messages: [
-          {
-            role: "system",
-            content:
-              "Ты помогаешь учителям создавать викторины для школьников.",
-          },
-          {
-            role: "user",
-            content: prompt,
-          },
-        ],
-        temperature: 0.7,
-        max_tokens: 2000,
-      }),
-    });
+    );
 
     // Если токен истёк — обновляем и пробуем ещё раз
     if (response.status === 401) {
