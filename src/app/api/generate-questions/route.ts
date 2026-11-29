@@ -51,8 +51,8 @@ async function getAccessToken(): Promise<string> {
 
   const data = await response.json();
   cachedToken = data.access_token;
-  // expires_at в секундах, переводим в мс и отнимаем 5 мин на запас
-  tokenExpiry = Date.now() + (data.expires_at - 300) * 1000;
+  // expires_at в секундах, переводим в мс и отнимаем 5 минут (300 сек) на запас
+  tokenExpiry = data.expires_at * 1000 - 300000;
 
   return cachedToken!;
 }
@@ -89,8 +89,8 @@ export async function POST(request: NextRequest) {
 ВАЖНО: Верни ТОЛЬКО JSON, без дополнительного текста.`;
 
     // Шаг 2: Генерация вопросов
-    const response = await fetch(
-      "https://gigachat.devices.sberbank.ru/api/v1/chat/completions",
+    let response = await fetch(
+      "https://ngw.devices.sberbank.ru:9443/api/v1/chat/completions",
       {
         method: "POST",
         headers: {
@@ -115,6 +115,39 @@ export async function POST(request: NextRequest) {
         }),
       },
     );
+
+    // Если токен истёк — обновляем и пробуем ещё раз
+    if (response.status === 401) {
+      cachedToken = null; // сбрасываем кэш
+      const newToken = await getAccessToken();
+
+      response = await fetch(
+        "https://ngw.devices.sberbank.ru:9443/api/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${newToken}`,
+          },
+          body: JSON.stringify({
+            model: "GigaChat",
+            messages: [
+              {
+                role: "system",
+                content:
+                  "Ты помогаешь учителям создавать викторины для школьников.",
+              },
+              {
+                role: "user",
+                content: prompt,
+              },
+            ],
+            temperature: 0.7,
+            max_tokens: 2000,
+          }),
+        },
+      );
+    }
 
     if (!response.ok) {
       const errText = await response.text();
