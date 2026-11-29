@@ -14,14 +14,14 @@ interface GigaChatResponse {
   questions: GeneratedQuestion[];
 }
 
-// Кэш для access_token (живёт ~30 минут)
+// Кэш access_token (живёт 30 минут)
 let cachedToken: string | null = null;
 let tokenExpiry: number = 0;
 
 async function getAccessToken(): Promise<string> {
-  // Если токен ещё валиден — возвращаем из кэша
-  if (cachedToken && Date.now() < tokenExpiry) {
-    return cachedToken;
+  const token = cachedToken;
+  if (token && Date.now() < tokenExpiry) {
+    return token;
   }
 
   const authKey = process.env.GIGACHAT_API_KEY;
@@ -29,26 +29,29 @@ async function getAccessToken(): Promise<string> {
     throw new Error("GigaChat API key not configured");
   }
 
-  // Шаг 1: Получаем access_token через OAuth
-  const response = await fetch("https://api.sber.ru/gigachat/api/v2/oauth", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Basic ${Buffer.from(authKey).toString("base64")}`,
-      RqUID: crypto.randomUUID(),
+  // Шаг 1: OAuth — получаем access_token
+  const response = await fetch(
+    "https://ngw.devices.sberbank.ru:9443/api/v2/oauth",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Accept: "application/json",
+        RqUID: crypto.randomUUID(),
+        Authorization: `Basic ${authKey}`, // ключ БЕЗ Base64
+      },
+      body: "scope=GIGACHAT_API_PERS",
     },
-    body: JSON.stringify({
-      scope: "GIGACHAT_API_PERS",
-    }),
-  });
+  );
 
   if (!response.ok) {
-    throw new Error(`OAuth error: ${response.statusText}`);
+    const errText = await response.text();
+    throw new Error(`OAuth error ${response.status}: ${errText}`);
   }
 
   const data = await response.json();
   cachedToken = data.access_token;
-  // Токен живёт 30 минут, обновляем за 5 минут до истечения
+  // expires_at в секундах, переводим в мс и отнимаем 5 мин на запас
   tokenExpiry = Date.now() + (data.expires_at - 300) * 1000;
 
   return cachedToken!;
@@ -58,7 +61,6 @@ export async function POST(request: NextRequest) {
   try {
     const { topic } = await request.json();
 
-    // Получаем access_token
     const accessToken = await getAccessToken();
 
     const prompt = `Ты — опытный педагог. Создай 5 вопросов для викторины на тему "${topic}".
@@ -86,36 +88,34 @@ export async function POST(request: NextRequest) {
 
 ВАЖНО: Верни ТОЛЬКО JSON, без дополнительного текста.`;
 
-    // Шаг 2: Генерируем вопросы с access_token
-    const response = await fetch(
-      "https://api.sber.ru/gigachat/api/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          model: "GigaChat",
-          messages: [
-            {
-              role: "system",
-              content:
-                "Ты помогаешь учителям создавать викторины для школьников.",
-            },
-            {
-              role: "user",
-              content: prompt,
-            },
-          ],
-          temperature: 0.7,
-          max_tokens: 2000,
-        }),
+    // Шаг 2: Генерация вопросов
+    const response = await fetch("https://api.giga.chat/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
       },
-    );
+      body: JSON.stringify({
+        model: "GigaChat",
+        messages: [
+          {
+            role: "system",
+            content:
+              "Ты помогаешь учителям создавать викторины для школьников.",
+          },
+          {
+            role: "user",
+            content: prompt,
+          },
+        ],
+        temperature: 0.7,
+        max_tokens: 2000,
+      }),
+    });
 
     if (!response.ok) {
-      throw new Error(`GigaChat API error: ${response.statusText}`);
+      const errText = await response.text();
+      throw new Error(`GigaChat API error ${response.status}: ${errText}`);
     }
 
     const data = await response.json();
@@ -151,9 +151,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ questions });
   } catch (error) {
     console.error("Error generating questions:", error);
-    return NextResponse.json(
-      { error: "Ошибка генерации вопросов" },
-      { status: 500 },
-    );
+    const message =
+      error instanceof Error ? error.message : "Ошибка генерации вопросов";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
