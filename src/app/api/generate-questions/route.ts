@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
         Authorization: `Bearer ${accessToken}`,
       },
       body: JSON.stringify({
-        model: "GigaChat",
+        model: "GigaChat Lite",
         messages: [
           {
             role: "system",
