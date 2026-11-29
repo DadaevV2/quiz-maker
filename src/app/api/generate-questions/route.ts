@@ -89,29 +89,32 @@ export async function POST(request: NextRequest) {
 ВАЖНО: Верни ТОЛЬКО JSON, без дополнительного текста.`;
 
     // Шаг 2: Генерация вопросов
-    const response = await fetch("https://api.giga.chat/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${accessToken}`,
+    const response = await fetch(
+      "https://ngw.devices.sberbank.ru:9443/api/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          model: "GigaChat:3.1.25.3",
+          messages: [
+            {
+              role: "system",
+              content:
+                "Ты помогаешь учителям создавать викторины для школьников.",
+            },
+            {
+              role: "user",
+              content: prompt,
+            },
+          ],
+          temperature: 0.7,
+          max_tokens: 2000,
+        }),
       },
-      body: JSON.stringify({
-        model: "GigaChat",
-        messages: [
-          {
-            role: "system",
-            content:
-              "Ты помогаешь учителям создавать викторины для школьников.",
-          },
-          {
-            role: "user",
-            content: prompt,
-          },
-        ],
-        temperature: 0.7,
-        max_tokens: 2000,
-      }),
-    });
+    );
 
     if (!response.ok) {
       const errText = await response.text();
