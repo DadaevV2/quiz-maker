@@ -24,7 +24,6 @@ interface Quiz {
 }
 
 export function QuizEditor() {
-  // ✅ Начинаем с пустого состояния — одинаково на сервере и клиенте
   const [quiz, setQuiz] = useState<Quiz>({ title: "", questions: [] });
   const [guestToken, setGuestToken] = useState("");
   const [mounted, setMounted] = useState(false);
@@ -33,7 +32,6 @@ export function QuizEditor() {
   const [publishedUrl, setPublishedUrl] = useState("");
   const [error, setError] = useState("");
 
-  // ✅ Загружаем черновик и токен ПОСЛЕ монтирования (только на клиенте)
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     const saved = localStorage.getItem("quiz_draft");
@@ -56,9 +54,8 @@ export function QuizEditor() {
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  // ✅ Автосохранение черновика
   useEffect(() => {
-    if (!mounted) return; // не сохраняем до монтирования
+    if (!mounted) return;
     const timer = setTimeout(() => {
       localStorage.setItem("quiz_draft", JSON.stringify(quiz));
     }, 3000);
@@ -173,30 +170,35 @@ export function QuizEditor() {
     alert("Ссылка скопирована!");
   };
 
-  // ✅ Заглушка до монтирования — убирает Hydration mismatch
   if (!mounted) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <p className="text-gray-500 text-lg">Загрузка редактора...</p>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-indigo-200 border-t-indigo-600 mb-4"></div>
+          <p className="text-gray-500 text-lg">Загрузка редактора...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-32">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 pb-32">
       {/* Заголовок */}
-      <div className="bg-white shadow-sm sticky top-0 z-10">
-        <div className="max-w-2xl mx-auto px-4 py-4">
-          <h1 className="text-2xl font-bold text-gray-900">
-            Создание викторины
+      <div className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-10">
+        <div className="max-w-2xl mx-auto px-4 py-5">
+          <h1 className="text-3xl font-extrabold flex items-center gap-3">
+            <span className="text-4xl">📝</span>
+            <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+              Создание викторины
+            </span>
           </h1>
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
+      <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
         {/* Название викторины */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+        <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-6 hover:shadow-lg transition-all duration-200">
+          <label className="block text-sm font-semibold text-gray-700 mb-2">
             Название викторины
           </label>
           <input
@@ -204,7 +206,7 @@ export function QuizEditor() {
             value={quiz.title}
             onChange={(e) => setQuiz({ ...quiz, title: e.target.value })}
             placeholder="Например: Деление на 5, 3 класс"
-            className="w-full px-4 py-3 text-lg border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none transition-colors"
+            className="w-full px-4 py-3 text-lg border-2 border-gray-200 rounded-xl focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:outline-none transition-all"
           />
         </div>
 
@@ -212,15 +214,20 @@ export function QuizEditor() {
         {quiz.questions.map((question, index) => (
           <div
             key={question.id}
-            className="bg-white rounded-xl shadow-sm p-6 space-y-4"
+            className="bg-white rounded-2xl shadow-md border border-gray-100 p-6 space-y-4 hover:shadow-lg transition-all duration-200"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-gray-900">
-                Вопрос {index + 1}
-              </h3>
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold text-sm">
+                  {index + 1}
+                </span>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Вопрос {index + 1}
+                </h3>
+              </div>
               <button
                 onClick={() => deleteQuestion(question.id)}
-                className="text-red-500 hover:text-red-700 p-2 min-h-12 min-w-12 flex items-center justify-center"
+                className="w-10 h-10 flex items-center justify-center rounded-full text-red-500 hover:bg-red-50 hover:text-red-700 transition-colors"
                 aria-label="Удалить вопрос"
               >
                 ✕
@@ -229,7 +236,7 @@ export function QuizEditor() {
 
             {/* Текст вопроса */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Текст вопроса
               </label>
               <textarea
@@ -239,7 +246,7 @@ export function QuizEditor() {
                 }
                 placeholder="Введите вопрос..."
                 rows={2}
-                className="w-full px-4 py-3 text-base border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none transition-colors resize-none"
+                className="w-full px-4 py-3 text-base border-2 border-gray-200 rounded-xl focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:outline-none transition-all resize-none"
               />
             </div>
 
@@ -253,20 +260,28 @@ export function QuizEditor() {
 
             {/* Варианты ответов */}
             <div className="space-y-3">
-              <label className="block text-sm font-medium text-gray-700">
-                Варианты ответов (отметьте правильный)
+              <label className="block text-sm font-semibold text-gray-700">
+                Варианты ответов{" "}
+                <span className="text-gray-500 font-normal">
+                  (отметьте правильный)
+                </span>
               </label>
-              {question.options.map((option) => (
+              {question.options.map((option, optIndex) => (
                 <div key={option.id} className="flex items-center gap-3">
                   <input
                     type="radio"
                     name={`correct-${question.id}`}
                     checked={option.is_correct}
                     onChange={() =>
-                      updateOption(question.id, option.id, { is_correct: true })
+                      updateOption(question.id, option.id, {
+                        is_correct: true,
+                      })
                     }
-                    className="w-6 h-6 text-blue-600 focus:ring-blue-500"
+                    className="w-5 h-5 text-indigo-600 focus:ring-indigo-500"
                   />
+                  <span className="text-sm text-gray-500 w-5">
+                    {String.fromCharCode(1040 + optIndex)}.
+                  </span>
                   <input
                     type="text"
                     value={option.text}
@@ -276,7 +291,7 @@ export function QuizEditor() {
                       })
                     }
                     placeholder="Вариант ответа"
-                    className="flex-1 px-4 py-3 text-base border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none transition-colors"
+                    className="flex-1 px-4 py-3 text-base border-2 border-gray-200 rounded-xl focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 focus:outline-none transition-all"
                   />
                 </div>
               ))}
@@ -284,7 +299,7 @@ export function QuizEditor() {
               {question.options.length < 4 && (
                 <button
                   onClick={() => addOption(question.id)}
-                  className="w-full py-3 text-blue-600 hover:text-blue-700 font-medium border-2 border-dashed border-blue-300 rounded-lg hover:border-blue-400 transition-colors min-h-12"
+                  className="w-full py-3 text-indigo-600 hover:text-indigo-700 font-medium border-2 border-dashed border-indigo-300 rounded-xl hover:border-indigo-400 hover:bg-indigo-50 transition-all min-h-12"
                 >
                   + Добавить вариант
                 </button>
@@ -296,14 +311,14 @@ export function QuizEditor() {
         {/* Кнопка добавления вопроса */}
         <button
           onClick={addQuestion}
-          className="w-full py-4 bg-white border-2 border-gray-200 rounded-xl text-gray-700 font-medium hover:border-blue-500 hover:text-blue-600 transition-colors min-h-14 text-lg"
+          className="w-full py-4 bg-white border-2 border-dashed border-gray-300 rounded-2xl text-gray-700 font-medium hover:border-indigo-500 hover:text-indigo-600 hover:bg-indigo-50 transition-all min-h-14 text-lg shadow-sm"
         >
           + Добавить вопрос вручную
         </button>
 
         {/* Сообщение об ошибке */}
         {error && (
-          <div className="p-4 bg-red-50 border-2 border-red-200 rounded-lg">
+          <div className="p-4 bg-red-50 border-2 border-red-200 rounded-xl">
             <p className="font-medium text-red-900">{error}</p>
           </div>
         )}
@@ -313,17 +328,40 @@ export function QuizEditor() {
           <button
             onClick={handlePublish}
             disabled={isPublishing}
-            className="w-full py-4 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors min-h-14 text-lg shadow-lg"
+            className="w-full py-4 bg-gradient-to-r from-emerald-500 to-green-600 text-white font-semibold rounded-2xl hover:from-emerald-600 hover:to-green-700 hover:-translate-y-0.5 hover:shadow-xl disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none transition-all duration-200 min-h-14 text-lg shadow-lg"
           >
-            {isPublishing ? "Публикуем..." : "Опубликовать и получить ссылку"}
+            {isPublishing ? (
+              <span className="flex items-center justify-center gap-2">
+                <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    fill="none"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  />
+                </svg>
+                Публикуем...
+              </span>
+            ) : (
+              "Опубликовать и получить ссылку"
+            )}
           </button>
         )}
 
         {/* Ссылка после публикации */}
         {publishedUrl && (
-          <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">
-            <h3 className="text-lg font-semibold text-gray-900">
-              ✅ Викторина опубликована!
+          <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 space-y-4">
+            <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+              <span className="text-2xl">✅</span>
+              Викторина опубликована!
             </h3>
 
             <div className="flex gap-2">
@@ -331,11 +369,11 @@ export function QuizEditor() {
                 type="text"
                 value={publishedUrl}
                 readOnly
-                className="flex-1 px-4 py-3 text-base border-2 border-gray-200 rounded-lg bg-gray-50"
+                className="flex-1 px-4 py-3 text-base border-2 border-gray-200 rounded-xl bg-gray-50"
               />
               <button
                 onClick={handleCopyLink}
-                className="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors min-h-12"
+                className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-medium rounded-xl hover:from-indigo-700 hover:to-purple-700 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 min-h-12"
               >
                 Копировать
               </button>
@@ -350,7 +388,7 @@ export function QuizEditor() {
 
       {/* Плавающая кнопка AI-генерации */}
       {!publishedUrl && (
-        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg safe-bottom">
+        <div className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-xl border-t border-gray-200 shadow-2xl safe-bottom">
           <div className="max-w-2xl mx-auto px-4 py-4">
             <AIGenerator onGenerate={handleAIGenerate} />
           </div>
