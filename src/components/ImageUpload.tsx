@@ -28,11 +28,13 @@ export function ImageUpload({ imageUrl, onImageUpload }: ImageUploadProps) {
 
       if (uploadError) throw uploadError;
 
-      const { data } = supabase.storage
+      const { data, error: urlError } = await supabase.storage
         .from("quiz-images")
-        .getPublicUrl(filePath);
+        .createSignedUrl(filePath, 86400); // URL действителен 24 часа
 
-      onImageUpload(data.publicUrl);
+      if (urlError) throw urlError;
+
+      onImageUpload(data.signedUrl);
     } catch (error) {
       console.error("Error uploading image:", error);
       alert("Не удалось загрузить картинку");
