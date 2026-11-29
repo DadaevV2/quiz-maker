@@ -14,7 +14,7 @@ interface GigaChatResponse {
   questions: GeneratedQuestion[];
 }
 
-// Кэш access_token (живёт 30 минут)
+// Кэш access_token (живёт ~30 минут)
 let cachedToken: string | null = null;
 let tokenExpiry: number = 0;
 
@@ -38,7 +38,7 @@ async function getAccessToken(): Promise<string> {
         "Content-Type": "application/x-www-form-urlencoded",
         Accept: "application/json",
         RqUID: crypto.randomUUID(),
-        Authorization: `Basic ${authKey}`, // ключ БЕЗ Base64
+        Authorization: `Basic ${authKey}`,
       },
       body: "scope=GIGACHAT_API_PERS",
     },
@@ -51,7 +51,7 @@ async function getAccessToken(): Promise<string> {
 
   const data = await response.json();
   cachedToken = data.access_token;
-  // expires_at в секундах, переводим в мс и отнимаем 5 минут (300 сек) на запас
+  // expires_at в секундах (unix timestamp), переводим в мс и отнимаем 5 минут на запас
   tokenExpiry = data.expires_at * 1000 - 300000;
 
   return cachedToken!;
@@ -88,14 +88,41 @@ export async function POST(request: NextRequest) {
 
 ВАЖНО: Верни ТОЛЬКО JSON, без дополнительного текста.`;
 
-    // Шаг 2: Генерация вопросов
-    let response = await fetch(
-      "https://ngw.devices.sberbank.ru:9443/api/v1/chat/completions",
-      {
+    // Шаг 2: Генерация вопросов (правильный эндпоинт без порта)
+    let response = await fetch("https://api.giga.chat/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        model: "GigaChat",
+        messages: [
+          {
+            role: "system",
+            content:
+              "Ты помогаешь учителям создавать викторины для школьников.",
+          },
+          {
+            role: "user",
+            content: prompt,
+          },
+        ],
+        temperature: 0.7,
+        max_tokens: 2000,
+      }),
+    });
+
+    // Если токен истёк — обновляем и пробуем ещё раз
+    if (response.status === 401) {
+      cachedToken = null;
+      const newToken = await getAccessToken();
+
+      response = await fetch("https://api.giga.chat/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
+          Authorization: `Bearer ${newToken}`,
         },
         body: JSON.stringify({
           model: "GigaChat",
@@ -113,40 +140,7 @@ export async function POST(request: NextRequest) {
           temperature: 0.7,
           max_tokens: 2000,
         }),
-      },
-    );
-
-    // Если токен истёк — обновляем и пробуем ещё раз
-    if (response.status === 401) {
-      cachedToken = null; // сбрасываем кэш
-      const newToken = await getAccessToken();
-
-      response = await fetch(
-        "https://ngw.devices.sberbank.ru:9443/api/v1/chat/completions",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${newToken}`,
-          },
-          body: JSON.stringify({
-            model: "GigaChat",
-            messages: [
-              {
-                role: "system",
-                content:
-                  "Ты помогаешь учителям создавать викторины для школьников.",
-              },
-              {
-                role: "user",
-                content: prompt,
-              },
-            ],
-            temperature: 0.7,
-            max_tokens: 2000,
-          }),
-        },
-      );
+      });
     }
 
     if (!response.ok) {
