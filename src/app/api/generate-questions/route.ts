@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
 
     // Шаг 2: Генерация вопросов
     const response = await fetch(
-      "https://ngw.devices.sberbank.ru:9443/api/v1/chat/completions",
+      "https://gigachat.devices.sberbank.ru/api/v1/chat/completions",
       {
         method: "POST",
         headers: {
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
           Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
-          model: "GigaChat:3.1.25.3",
+          model: "GigaChat",
           messages: [
             {
               role: "system",
