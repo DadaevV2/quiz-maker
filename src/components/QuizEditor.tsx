@@ -50,6 +50,7 @@ export function QuizEditor() {
       token = crypto.randomUUID();
       localStorage.setItem("guest_token", token);
     }
+
     setGuestToken(token);
     setMounted(true);
   }, []);
