@@ -4,24 +4,7 @@ import { useState, useEffect } from "react";
 import { ImageUpload } from "./ImageUpload";
 import { AIGenerator } from "./AIGenerator";
 import { saveQuizToDatabase } from "@/lib/saveQuiz";
-
-interface Option {
-  id: string;
-  text: string;
-  is_correct: boolean;
-}
-
-interface Question {
-  id: string;
-  text: string;
-  image_url: string | null;
-  options: Option[];
-}
-
-interface Quiz {
-  title: string;
-  questions: Question[];
-}
+import { Quiz, Question, Option } from "@/lib/types";
 
 export function QuizEditor() {
   const [quiz, setQuiz] = useState<Quiz>({ title: "", questions: [] });
@@ -172,7 +155,7 @@ export function QuizEditor() {
 
   if (!mounted) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 flex items-center justify-center">
+      <div className="min-h-screen bg-linear-to-br from-slate-50 via-white to-indigo-50 flex items-center justify-center">
         <div className="text-center">
           <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-indigo-200 border-t-indigo-600 mb-4"></div>
           <p className="text-gray-500 text-lg">Загрузка редактора...</p>
@@ -182,13 +165,13 @@ export function QuizEditor() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 pb-32">
+    <div className="min-h-screen bg-linear-to-br from-slate-50 via-white to-indigo-50 pb-32">
       {/* Заголовок */}
       <div className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-2xl mx-auto px-4 py-5">
           <h1 className="text-3xl font-extrabold flex items-center gap-3">
             <span className="text-4xl">📝</span>
-            <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+            <span className="bg-linear-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
               Создание викторины
             </span>
           </h1>
@@ -328,7 +311,7 @@ export function QuizEditor() {
           <button
             onClick={handlePublish}
             disabled={isPublishing}
-            className="w-full py-4 bg-gradient-to-r from-emerald-500 to-green-600 text-white font-semibold rounded-2xl hover:from-emerald-600 hover:to-green-700 hover:-translate-y-0.5 hover:shadow-xl disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none transition-all duration-200 min-h-14 text-lg shadow-lg"
+            className="w-full py-4 bg-linear-to-r from-emerald-500 to-green-600 text-white font-semibold rounded-2xl hover:from-emerald-600 hover:to-green-700 hover:-translate-y-0.5 hover:shadow-xl disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none transition-all duration-200 min-h-14 text-lg shadow-lg"
           >
             {isPublishing ? (
               <span className="flex items-center justify-center gap-2">
@@ -373,7 +356,7 @@ export function QuizEditor() {
               />
               <button
                 onClick={handleCopyLink}
-                className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-medium rounded-xl hover:from-indigo-700 hover:to-purple-700 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 min-h-12"
+                className="px-6 py-3 bg-linear-to-r from-indigo-600 to-purple-600 text-white font-medium rounded-xl hover:from-indigo-700 hover:to-purple-700 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 min-h-12"
               >
                 Копировать
               </button>

@@ -1,19 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-interface Option {
-  id: string;
-  text: string;
-  is_correct: boolean;
-}
-
-interface Question {
-  id: string;
-  text: string;
-  image_url: string | null;
-  options: Option[];
-}
+import { Question } from "@/lib/types";
 
 interface QuizPlayerProps {
   quizTitle: string;

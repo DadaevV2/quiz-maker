@@ -1,39 +1,10 @@
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { QuizPlayer } from "@/components/QuizPlayer";
-
-interface OptionData {
-  id: string;
-  text: string;
-  is_correct: boolean;
-}
-
-interface QuestionData {
-  id: string;
-  text: string;
-  image_url: string | null;
-  order_index: number;
-  options: OptionData[];
-}
-
-interface QuizData {
-  id: string;
-  title: string;
-  questions: {
-    id: string;
-    text: string;
-    image_url: string | null;
-    order_index: number;
-    options: {
-      id: string;
-      text: string;
-      is_correct: boolean;
-    }[];
-  }[];
-}
+import { QuizDB, QuestionDB } from "@/lib/types";
 
 // Загружаем данные на сервере — быстро и с SEO
-async function getQuiz(id: string): Promise<QuizData | null> {
+async function getQuiz(id: string): Promise<QuizDB | null> {
   const { data: quiz, error } = await supabase
     .from("quizzes")
     .select(
@@ -44,7 +15,7 @@ async function getQuiz(id: string): Promise<QuizData | null> {
     .single();
 
   if (error || !quiz) return null;
-  return quiz as QuizData;
+  return quiz as QuizDB;
 }
 
 export default async function QuizPage({
@@ -59,14 +30,15 @@ export default async function QuizPage({
     notFound();
   }
 
-  // Сортируем вопросы по порядку
-  const questions: QuestionData[] = quiz.questions
+  // Сортируем вопросы по порядку и приводим к формату QuestionDB
+  const questions: QuestionDB[] = quiz.questions
     .sort((a, b) => a.order_index - b.order_index)
     .map((q) => ({
       id: q.id,
+      quiz_id: quiz.id,
+      order_index: q.order_index,
       text: q.text,
       image_url: q.image_url,
-      order_index: q.order_index,
       options: q.options.map((opt) => ({
         id: opt.id,
         text: opt.text,

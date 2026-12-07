@@ -1,22 +1,5 @@
 import { supabase } from "./supabase";
-
-interface Option {
-  id: string;
-  text: string;
-  is_correct: boolean;
-}
-
-interface Question {
-  id: string;
-  text: string;
-  image_url: string | null;
-  options: Option[];
-}
-
-interface Quiz {
-  title: string;
-  questions: Question[];
-}
+import { Quiz } from "@/lib/types";
 
 interface OptionToInsert {
   question_id: string;
