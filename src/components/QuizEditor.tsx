@@ -13,6 +13,7 @@ export function QuizEditor() {
 
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState("");
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
 
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -148,9 +149,14 @@ export function QuizEditor() {
     setIsPublishing(false);
   };
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(publishedUrl);
-    alert("Ссылка скопирована!");
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(publishedUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("Не удалось скопировать ссылку");
+    }
   };
 
   if (!mounted) {
@@ -356,9 +362,13 @@ export function QuizEditor() {
               />
               <button
                 onClick={handleCopyLink}
-                className="px-6 py-3 bg-linear-to-r from-indigo-600 to-purple-600 text-white font-medium rounded-xl hover:from-indigo-700 hover:to-purple-700 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 min-h-12"
+                className={`px-6 py-3 text-white font-medium rounded-xl transition-all duration-200 min-h-12 ${
+                  copied
+                    ? "bg-green-500 hover:bg-green-600"
+                    : "bg-linear-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 hover:-translate-y-0.5 hover:shadow-lg"
+                }`}
               >
-                Копировать
+                {copied ? "✓ Скопировано" : "Копировать"}
               </button>
             </div>
 
