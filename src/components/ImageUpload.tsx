@@ -20,7 +20,7 @@ export function ImageUpload({ imageUrl, onImageUpload }: ImageUploadProps) {
     try {
       const fileExt = file.name.split(".").pop();
       const fileName = `${crypto.randomUUID()}.${fileExt}`;
-      const filePath = fileName;
+      const filePath = `quiz-images/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from("quiz-images")
@@ -28,13 +28,11 @@ export function ImageUpload({ imageUrl, onImageUpload }: ImageUploadProps) {
 
       if (uploadError) throw uploadError;
 
-      const { data, error: urlError } = await supabase.storage
+      const { data } = supabase.storage
         .from("quiz-images")
-        .createSignedUrl(filePath, 86400); // URL действителен 24 часа
+        .getPublicUrl(filePath);
 
-      if (urlError) throw urlError;
-
-      onImageUpload(data.signedUrl);
+      onImageUpload(data.publicUrl);
     } catch (error) {
       console.error("Error uploading image:", error);
       alert("Не удалось загрузить картинку");
